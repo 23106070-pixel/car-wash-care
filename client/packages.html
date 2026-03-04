@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Packages — Smart Car Care</title>
+    <link rel="stylesheet" href="css/style.css" />
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+</head>
+
+<body class="page-wrapper">
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <div class="brand-icon">🚗</div>
+            Smart Car Care
+        </div>
+        <div class="navbar-links">
+            <a href="packages.html" class="nav-link active">Packages</a>
+            <a href="user-dashboard.html" class="nav-link" id="dashboardLink" style="display:none">My Bookings</a>
+            <button id="logoutBtn" class="btn btn-danger btn-sm" style="display:none" onclick="handleLogout()">Sign
+                Out</button>
+            <a href="login.html" class="btn btn-primary btn-sm" id="loginLink">Login</a>
+        </div>
+    </nav>
+
+    <div class="container" style="padding-top:40px; text-align:center;">
+        <h1 style="font-size:2rem; margin-bottom:10px;">Select a Service Package</h1>
+        <p style="color:var(--text-secondary); margin-bottom:40px;">Choose a wash package to book your appointment.</p>
+
+        <div id="packagesGrid" class="grid-3" style="max-width:1000px; margin:0 auto 80px; text-align:left;">
+            <!-- Loading Skeleton -->
+            <div class="card" style="height:250px;">
+                <div style="padding:24px; display:flex; flex-direction:column; gap:14px;">
+                    <div class="skeleton" style="height:32px;width:32px;border-radius:8px;"></div>
+                    <div class="skeleton" style="height:20px;width:60%;"></div>
+                    <div class="skeleton" style="height:14px;width:80%;"></div>
+                    <div class="skeleton" style="height:38px;border-radius:20px;margin-top:auto;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ICONS = ['🚿', '✨', '💎'];
+
+        auth.onAuthStateChanged(user => {
+            document.getElementById('logoutBtn').style.display = user ? 'inline-flex' : 'none';
+            document.getElementById('dashboardLink').style.display = user ? 'inline-flex' : 'none';
+            document.getElementById('loginLink').style.display = user ? 'none' : 'inline-flex';
+        });
+
+        async function loadPackages() {
+            try {
+                const snap = await db.collection('packages').orderBy('price').get();
+                if (snap.empty) {
+                    await seedPackages();
+                    return loadPackages();
+                }
+
+                const packages = [];
+                snap.forEach(doc => packages.push({ id: doc.id, ...doc.data() }));
+
+                document.getElementById('packagesGrid').innerHTML = packages.map((p, i) => `
+          <div class="card package-card" style="animation: fadeInUp 0.4s ease ${i * 0.12}s both;">
+            <div class="package-header" style="border-bottom:none; padding-bottom:10px;">
+              <div style="font-size:2rem; margin-bottom:10px;">${ICONS[i] || '🚗'}</div>
+              <div class="package-name">${p.package_name}</div>
+              <div class="package-desc" style="margin-bottom:14px;">${p.description}</div>
+              <div style="font-size:1.6rem; font-weight:800; color:var(--primary); margin-bottom:20px;">₹${p.price}</div>
+              <button class="btn btn-primary btn-block" onclick="book('${p.id}', '${p.package_name}')">Book Now →</button>
+            </div>
+          </div>
+        `).join('');
+
+            } catch (err) {
+                showToast('error', 'Error', 'Failed to load packages.');
+            }
+        }
+
+        async function seedPackages() {
+            const dbBatch = db.batch();
+            [
+                { package_name: 'Basic Wash', price: 500, description: 'Exterior Wash', order: 1 },
+                { package_name: 'Premium Wash', price: 1000, description: 'Exterior + Interior Cleaning', order: 2 },
+                { package_name: 'Full Service', price: 2000, description: 'Complete Car Detailing', order: 3 },
+            ].forEach(p => dbBatch.set(db.collection('packages').doc(), p));
+            await dbBatch.commit();
+        }
+
+        function book(id, name) {
+            if (!getCurrentUser()) return showToast('info', 'Sign in Required', 'Please log in first.');
+            localStorage.setItem('package_id', id);
+            localStorage.setItem('package_name', name);
+            window.location.href = 'booking.html';
+        }
+
+        function handleLogout() {
+            auth.signOut().then(() => window.location.href = 'login.html');
+        }
+
+        loadPackages();
+    </script>
+</body>
+
+</html>

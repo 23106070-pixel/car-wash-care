@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Bookings — Smart Car Care</title>
+    <link rel="stylesheet" href="css/style.css" />
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+</head>
+
+<body class="page-wrapper">
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="navbar-brand">🚗 Smart Car Care</div>
+        <div class="navbar-links">
+            <a href="packages.html" class="nav-link">Book New Service</a>
+            <button class="btn btn-danger btn-sm" onclick="handleLogout()">Sign Out</button>
+        </div>
+    </nav>
+
+    <div class="container" style="max-width:800px; padding-top:40px;">
+        <h1 style="font-size:2rem; margin-bottom:10px;">My Appointments</h1>
+        <p style="color:var(--text-secondary); margin-bottom:40px;">View and track all your car wash bookings here.</p>
+
+        <div id="bookingList" style="display:flex; flex-direction:column; gap:16px;">
+            <div class="page-loader">
+                <div class="loader-ring"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        requireAuth(user => {
+            loadBookings(user.uid);
+        });
+
+        async function loadBookings(uid) {
+            const list = document.getElementById('bookingList');
+            try {
+                const snap = await db.collection('bookings')
+                    .where('userId', '==', uid)
+                    .orderBy('createdAt', 'desc')
+                    .get();
+
+                if (snap.empty) {
+                    list.innerHTML = `<div class="card" style="text-align:center; padding:40px;">No bookings found. <br><br><a href="packages.html" class="btn btn-primary">Book Now</a></div>`;
+                    return;
+                }
+
+                const bookings = [];
+                snap.forEach(doc => bookings.push({ id: doc.id, ...doc.data() }));
+
+                list.innerHTML = bookings.map(b => `
+          <div class="card" style="padding:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+            <div>
+              <div style="font-size:1.1rem; font-weight:700; margin-bottom:6px;">✨ ${b.packageName}</div>
+              <div style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:8px;">🚘 ${b.vehicleNumber} | 📅 ${b.bookingDate} at ${b.timeSlot}</div>
+              <div style="font-size:0.8rem; color:var(--text-muted);">Booked on: ${formatDate(b.createdAt)}</div>
+            </div>
+            <div style="text-align:right;">
+              ${statusBadge(b.status)}
+              <div style="margin-top:12px; font-weight:700; color:var(--primary);">₹${b.packagePrice}</div>
+            </div>
+          </div>
+        `).join('');
+
+            } catch (err) {
+                list.innerHTML = `<div class="card" style="color:var(--danger); padding:20px;">Error loading bookings: ${err.message}</div>`;
+            }
+        }
+
+        function handleLogout() {
+            auth.signOut().then(() => window.location.href = 'index.html');
+        }
+    </script>
+</body>
+
+</html>

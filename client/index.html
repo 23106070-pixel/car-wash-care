@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Car Care & Wash Service</title>
+    <meta name="description" content="Book professional car wash and detailing services online." />
+    <link rel="stylesheet" href="css/style.css" />
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+
+    <style>
+        .splash {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .splash-logo {
+            width: 72px;
+            height: 72px;
+            background: var(--gradient-primary);
+            border-radius: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin: 0 auto 24px;
+            box-shadow: 0 0 40px rgba(0, 198, 255, 0.25);
+        }
+
+        .splash-title {
+            font-size: clamp(1.8rem, 5vw, 2.8rem);
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #fff 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .splash-sub {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-bottom: 40px;
+            max-width: 360px;
+        }
+
+        .splash-actions {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .splash-actions .btn {
+            min-width: 160px;
+            font-size: 1rem;
+            padding: 14px 28px;
+        }
+
+        .splash-divider {
+            margin: 36px auto 0;
+            max-width: 320px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+
+        .splash-divider::before,
+        .splash-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .services-strip {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 24px;
+        }
+
+        .service-chip {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-full);
+            padding: 8px 18px;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+        }
+
+        .service-chip span {
+            margin-right: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="splash">
+        <div class="splash-logo">🚗</div>
+
+        <h1 class="splash-title">Smart Car Care &<br />Wash Service</h1>
+        <p class="splash-sub">Book professional car wash & detailing services online — fast, easy, and reliable.</p>
+
+        <div class="splash-actions">
+            <a href="login.html" class="btn btn-primary" id="loginBtn">Sign In</a>
+            <a href="register.html" class="btn btn-secondary">Create Account</a>
+        </div>
+
+        <div class="splash-divider">Available packages</div>
+        <div class="services-strip">
+            <div class="service-chip"><span>🚿</span>Basic Wash — ₹500</div>
+            <div class="service-chip"><span>✨</span>Premium Wash — ₹1,000</div>
+            <div class="service-chip"><span>💎</span>Full Service — ₹2,000</div>
+        </div>
+    </div>
+
+    <script>
+        // If already logged in, skip the splash and redirect directly
+        auth.onAuthStateChanged(async (user) => {
+            if (!user) return;
+            try {
+                const doc = await db.collection('users').doc(user.uid).get();
+                const role = doc.data()?.role;
+                if (role === 'admin') {
+                    window.location.href = 'admin-dashboard.html';
+                } else {
+                    window.location.href = 'packages.html';
+                }
+            } catch (e) {
+                // If Firestore fails, just stay on page
+            }
+        });
+    </script>
+</body>
+
+</html>

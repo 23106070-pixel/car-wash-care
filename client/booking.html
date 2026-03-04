@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Book Service — Smart Car Care</title>
+    <link rel="stylesheet" href="css/style.css" />
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+</head>
+
+<body class="page-wrapper">
+    <nav class="navbar">
+        <div class="navbar-brand">🚗 Smart Car Care</div>
+        <div class="navbar-links">
+            <a href="packages.html" class="nav-link">← Packages</a>
+            <a href="user-dashboard.html" class="nav-link">My Bookings</a>
+        </div>
+    </nav>
+
+    <div class="container" style="max-width:500px; padding-top:40px;">
+        <h1 style="font-size:1.8rem; margin-bottom:8px;">Book Appointment</h1>
+        <p style="color:var(--text-secondary); margin-bottom:24px;">Enter vehicle & schedule details for: <strong
+                id="lblPackage" style="color:var(--primary)">...</strong></p>
+
+        <div class="card">
+            <div class="card-body">
+                <form onsubmit="handleBooking(event)">
+                    <div class="form-group">
+                        <label class="form-label">Vehicle Number</label>
+                        <input id="vehicle" class="form-control" placeholder="e.g. TN 01 AB 1234" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Date</label>
+                        <input id="date" type="date" class="form-control" required />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Time Slot</label>
+                        <select id="time" class="form-control" required>
+                            <option value="">Select a time...</option>
+                            <option>Morning (9 AM - 12 PM)</option>
+                            <option>Afternoon (12 PM - 4 PM)</option>
+                            <option>Evening (4 PM - 7 PM)</option>
+                        </select>
+                    </div>
+
+                    <button id="btnSubmit" class="btn btn-primary btn-block" style="margin-top:10px;">
+                        <span class="spinner"></span> <span class="btn-text">Confirm Booking</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let pkgId, pkgName, pkgPrice;
+
+        requireAuth(async (user) => {
+            pkgId = localStorage.getItem('package_id');
+            pkgName = localStorage.getItem('package_name');
+
+            if (!pkgId) {
+                showToast('error', 'No Package chosen', 'Redirecting...');
+                setTimeout(() => window.location.href = 'packages.html', 1000);
+                return;
+            }
+
+            document.getElementById('lblPackage').textContent = pkgName;
+
+            try {
+                const doc = await db.collection('packages').doc(pkgId).get();
+                if (doc.exists) pkgPrice = doc.data().price;
+            } catch (e) { }
+        });
+
+        document.getElementById('date').min = new Date().toISOString().split('T')[0];
+
+        async function handleBooking(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSubmit');
+            const vec = document.getElementById('vehicle').value;
+            const dat = document.getElementById('date').value;
+            const tim = document.getElementById('time').value;
+
+            if (!vec || !dat || !tim) return showToast('error', 'Error', 'Fill all fields.');
+
+            setButtonLoading(btn, true);
+            const u = getCurrentUser();
+            const userMeta = JSON.parse(localStorage.getItem('user') || '{}');
+
+            try {
+                await db.collection('bookings').add({
+                    userId: u.uid,
+                    userName: userMeta.name || u.email,
+                    packageName: pkgName,
+                    packagePrice: pkgPrice || 0,
+                    vehicleNumber: vec.toUpperCase(),
+                    bookingDate: dat,
+                    timeSlot: tim,
+                    status: 'Pending',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                showToast('success', 'Booked', 'Appointment confirmed!');
+                setTimeout(() => window.location.href = 'user-dashboard.html', 1200);
+            } catch (err) {
+                setButtonLoading(btn, false);
+                showToast('error', 'Error', err.message);
+            }
+        }
+    </script>
+</body>
+
+</html>

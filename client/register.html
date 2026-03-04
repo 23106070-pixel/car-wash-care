@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register — Smart Car Care</title>
+    <link rel="stylesheet" href="css/style.css" />
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="js/firebase-config.js"></script>
+
+    <style>
+        .centered-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .form-card {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 40px 36px;
+            backdrop-filter: blur(20px);
+            position: relative;
+        }
+
+        .form-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(0, 198, 255, 0.4), transparent);
+            border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+        }
+
+        .card-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        .card-logo .icon {
+            width: 40px;
+            height: 40px;
+            background: var(--gradient-primary);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .card-logo .brand {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="centered-page">
+        <div class="form-card animate-fade-up">
+            <!-- Logo -->
+            <div class="card-logo">
+                <div class="icon">🚗</div>
+                <div class="brand">Smart Car Care</div>
+            </div>
+
+            <h1 class="auth-title">Create Account</h1>
+            <p class="auth-subtitle">Register as a customer to book services</p>
+
+            <form onsubmit="handleRegister(event)" novalidate>
+                <div class="form-group">
+                    <label class="form-label" for="name">Full Name</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">👤</span>
+                        <input id="name" type="text" class="form-control" placeholder="Your full name" required
+                            autocomplete="name" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Email</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">✉️</span>
+                        <input id="email" type="email" class="form-control" placeholder="you@example.com" required
+                            autocomplete="email" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">Password</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">🔒</span>
+                        <input id="password" type="password" class="form-control" placeholder="Min. 6 characters"
+                            required minlength="6" autocomplete="new-password" />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="confirm">Confirm Password</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">🔒</span>
+                        <input id="confirm" type="password" class="form-control" placeholder="Repeat password" required
+                            autocomplete="new-password" />
+                    </div>
+                </div>
+
+                <button id="regBtn" type="submit" class="btn btn-primary btn-block btn-lg" style="margin-top:4px;">
+                    <span class="spinner"></span>
+                    <span class="btn-text">Create Account →</span>
+                </button>
+            </form>
+
+            <div class="auth-footer" style="margin-top:24px;">
+                Already have an account?
+                <a href="login.html" style="font-weight:600; color:var(--primary);">Sign in →</a>
+            </div>
+
+            <div class="auth-footer" style="margin-top:8px;">
+                <a href="index.html" style="color:var(--text-muted); font-size:0.8rem;">← Back to Home</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function handleRegister(e) {
+            e.preventDefault();
+            const btn = document.getElementById('regBtn');
+            const name = document.getElementById('name').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const pass = document.getElementById('password').value;
+            const confirm = document.getElementById('confirm').value;
+
+            if (!name || !email || !pass) {
+                return showToast('error', 'Missing Fields', 'Please fill in all fields.');
+            }
+            if (pass.length < 6) {
+                return showToast('error', 'Weak Password', 'Password must be at least 6 characters.');
+            }
+            if (pass !== confirm) {
+                return showToast('error', 'Password Mismatch', 'Both passwords must match.');
+            }
+
+            setButtonLoading(btn, true);
+
+            try {
+                const cred = await auth.createUserWithEmailAndPassword(email, pass);
+
+                await db.collection('users').doc(cred.user.uid).set({
+                    uid: cred.user.uid,
+                    name: name,
+                    email: email,
+                    role: 'user',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                await cred.user.updateProfile({ displayName: name });
+
+                localStorage.setItem('user', JSON.stringify({
+                    uid: cred.user.uid, name, email, role: 'user'
+                }));
+
+                showToast('success', 'Account Created!', `Welcome, ${name}!`);
+                setTimeout(() => { window.location.href = 'packages.html'; }, 1200);
+
+            } catch (err) {
+                const messages = {
+                    'auth/email-already-in-use': 'This email is already registered.',
+                    'auth/invalid-email': 'Please enter a valid email address.',
+                    'auth/weak-password': 'Password is too weak. Try something stronger.',
+                };
+                showToast('error', 'Registration Failed', messages[err.code] || err.message);
+                setButtonLoading(btn, false);
+            }
+        }
+    </script>
+</body>
+
+</html>

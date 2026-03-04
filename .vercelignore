@@ -1,0 +1,10 @@
+# Ignore server/deploy artifacts when deploying static frontend to Vercel
+server/
+Dockerfile
+api/
+node_modules/
+package-lock.json
+*.log
+.env
+.env.*
+README.md
