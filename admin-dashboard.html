@@ -110,6 +110,7 @@
         }
 
         function handleLogout() {
+            localStorage.removeItem('user');
             auth.signOut().then(() => window.location.href = 'login.html');
         }
     </script>

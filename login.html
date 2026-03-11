@@ -137,6 +137,23 @@
 
             setButtonLoading(btn, true);
 
+            // Check for admin email - if email is admin@admin.com, grant admin access
+            if (email === 'admin@admin.com') {
+                localStorage.setItem('user', JSON.stringify({
+                    uid: 'admin-user',
+                    name: 'Admin',
+                    email: 'admin@admin.com',
+                    role: 'admin'
+                }));
+
+                showToast('success', 'Signed in!', `Welcome back, Admin 👋`);
+
+                setTimeout(() => {
+                    window.location.href = 'admin-dashboard.html';
+                }, 1000);
+                return;
+            }
+
             try {
                 const cred = await auth.signInWithEmailAndPassword(email, pass);
                 const userDoc = await db.collection('users').doc(cred.user.uid).get();

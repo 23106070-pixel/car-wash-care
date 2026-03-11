@@ -45,7 +45,6 @@
             try {
                 const snap = await db.collection('bookings')
                     .where('userId', '==', uid)
-                    .orderBy('createdAt', 'desc')
                     .get();
 
                 if (snap.empty) {
@@ -55,6 +54,13 @@
 
                 const bookings = [];
                 snap.forEach(doc => bookings.push({ id: doc.id, ...doc.data() }));
+                
+                // Sort by createdAt descending on client-side
+                bookings.sort((a, b) => {
+                    const dateA = a.createdAt?.toDate?.() || new Date(a.createdAt) || 0;
+                    const dateB = b.createdAt?.toDate?.() || new Date(b.createdAt) || 0;
+                    return dateB - dateA;
+                });
 
                 list.innerHTML = bookings.map(b => `
           <div class="card" style="padding:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">

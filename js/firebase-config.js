@@ -57,6 +57,16 @@ function requireAuth(callback) {
  */
 async function requireAdmin(callback) {
     auth.onAuthStateChanged(async user => {
+        // Check for hardcoded admin user
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) {
+            const userData = JSON.parse(storedUser);
+            if (userData.role === 'admin') {
+                callback(user || { uid: userData.uid }, userData);
+                return;
+            }
+        }
+
         if (!user) {
             window.location.href = 'login.html';
             return;
